@@ -86,7 +86,11 @@
         btnCloseConfirmModal: document.getElementById('btnCloseConfirmModal'),
         btnCancelConfirm: document.getElementById('btnCancelConfirm'),
         btnOkConfirm: document.getElementById('btnOkConfirm'),
-        importFileInput: document.getElementById('importFileInput')
+        importFileInput: document.getElementById('importFileInput'),
+        btnMenu: document.getElementById('btnMenu'),
+        sidebarOverlay: document.getElementById('sidebarOverlay'),
+        btnMobileMenu: document.getElementById('btnMobileMenu'),
+        mobileMenu: document.getElementById('mobileMenu')
     };
 
     const canvasMap = {
@@ -315,12 +319,24 @@
             const hidden = localStorage.getItem('psb_output_hidden') === '1';
             if (hidden) {
                 els.outputPanelBody.classList.add('hidden');
-                els.outputPanelBody.classList.remove('h-64');
+                els.outputPanelBody.classList.remove('h-40', 'md:h-64');
                 els.btnToggleOutput.textContent = '▶';
             }
         } catch (e) {
             console.warn('Failed to restore output state', e);
         }
+    }
+
+    function openSidebar() {
+        const sidebar = document.querySelector('aside');
+        if (sidebar) sidebar.classList.add('open');
+        if (els.sidebarOverlay) els.sidebarOverlay.classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+        const sidebar = document.querySelector('aside');
+        if (sidebar) sidebar.classList.remove('open');
+        if (els.sidebarOverlay) els.sidebarOverlay.classList.add('hidden');
     }
 
     function createEmptyStrategy() {
@@ -512,7 +528,7 @@
         if (!ind) return document.createElement('div');
 
         const el = document.createElement('div');
-        el.className = 'rule-block new-block p-3 mb-2 relative';
+        el.className = 'rule-block new-block p-2 md:p-3 mb-2 relative';
         el.dataset.uid = node.uid;
         el.draggable = true;
 
@@ -575,7 +591,7 @@
 
     function renderGroupNode(node, ruleKey) {
         const el = document.createElement('div');
-        el.className = 'group-block p-3 mb-2';
+        el.className = 'group-block p-2 md:p-3 mb-2';
         el.dataset.uid = node.uid;
         el.draggable = true;
 
@@ -643,13 +659,70 @@
     }
 
     function addIndicatorToActiveCanvas(indicatorId) {
+        // On mobile, show explicit target selector because mouseenter-based activeCanvas doesn't work on touch
+        if (window.matchMedia('(max-width: 768px)').matches) {
+            showTargetSelector(indicatorId);
+            return;
+        }
         // Default to entry canvas if no active canvas
         const target = activeCanvas || 'entry';
         const nodes = strategy.rules[target];
         const newNode = createIndicatorNode(indicatorId);
         nodes.push(newNode);
         renderAllCanvases();
+        closeSidebar();
         openConfigModal(newNode, target, nodes);
+    }
+
+    function showTargetSelector(indicatorId) {
+        const targets = [
+            { key: 'entry', label: 'Entry Buy (Long)' },
+            { key: 'exit', label: 'Exit Sell (Close)' },
+            { key: 'shortEntry', label: 'Short Entry (Sell Short)' },
+            { key: 'shortExit', label: 'Short Exit (Buy to Cover)' }
+        ];
+
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black/70 flex items-center justify-center z-50';
+        modal.innerHTML = `
+            <div class="bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 border border-gray-700">
+                <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-md font-semibold text-white">Pilih Area</h3>
+                        <p class="text-xs text-gray-400">Tambahkan indikator ke area mana?</p>
+                    </div>
+                    <button class="btn-close-target text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+                </div>
+                <div class="p-4 space-y-2">
+                    ${targets.map(t => `
+                        <button data-target="${t.key}" class="w-full text-left px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded text-sm text-gray-200 transition">
+                            ${t.label}
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+
+        modal.querySelectorAll('button[data-target]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.target;
+                const nodes = strategy.rules[target];
+                const newNode = createIndicatorNode(indicatorId);
+                nodes.push(newNode);
+                renderAllCanvases();
+                closeSidebar();
+                modal.remove();
+                openConfigModal(newNode, target, nodes);
+            });
+        });
+
+        modal.querySelector('.btn-close-target').addEventListener('click', () => modal.remove());
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.remove();
+        });
+
+        document.body.appendChild(modal);
+        closeSidebar();
     }
 
     function setupCanvasDrop(canvasEl, ruleKey) {
@@ -1302,7 +1375,8 @@
         els.btnToggleOutput.addEventListener('click', () => {
             const isHidden = els.outputPanelBody.classList.toggle('hidden');
             els.btnToggleOutput.textContent = isHidden ? '▶' : '▼';
-            els.outputPanelBody.classList.toggle('h-64', !isHidden);
+            els.outputPanelBody.classList.toggle('h-40', !isHidden);
+            els.outputPanelBody.classList.toggle('md:h-64', !isHidden);
             try {
                 localStorage.setItem('psb_output_hidden', isHidden ? '1' : '0');
             } catch (e) {
@@ -1336,6 +1410,45 @@
         els.btnCancelConfig.addEventListener('click', closeConfigModal);
         els.btnSaveConfig.addEventListener('click', saveConfigModal);
         els.btnCloseLoadModal.addEventListener('click', closeLoadModal);
+
+        // Sidebar drawer controls
+        if (els.btnMenu) {
+            els.btnMenu.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const sidebar = document.querySelector('aside');
+                if (sidebar && sidebar.classList.contains('open')) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+        }
+        if (els.sidebarOverlay) {
+            els.sidebarOverlay.addEventListener('click', closeSidebar);
+        }
+
+        // Mobile header more-actions dropdown
+        if (els.btnMobileMenu) {
+            els.btnMobileMenu.addEventListener('click', (e) => {
+                e.stopPropagation();
+                els.mobileMenu.classList.toggle('hidden');
+            });
+        }
+        if (els.mobileMenu) {
+            els.mobileMenu.querySelectorAll('button[data-action]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    els.mobileMenu.classList.add('hidden');
+                    const action = btn.dataset.action;
+                    if (action === 'new' && els.btnNew) els.btnNew.click();
+                    else if (action === 'export' && els.btnExport) els.btnExport.click();
+                    else if (action === 'import' && els.btnImport) els.btnImport.click();
+                });
+            });
+        }
+        document.addEventListener('click', () => {
+            if (els.mobileMenu) els.mobileMenu.classList.add('hidden');
+        });
 
         // Canvas drops
         Object.keys(canvasMap).forEach(key => {
