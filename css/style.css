@@ -1,0 +1,238 @@
+/* Custom styles for Pine Script v6 Builder */
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1f2937;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #4b5563;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #6b7280;
+}
+
+/* Indicator palette items */
+.indicator-item {
+    cursor: grab;
+    transition: all 0.2s ease;
+}
+
+.indicator-item:hover {
+    transform: translateX(4px);
+}
+
+.indicator-item:active {
+    cursor: grabbing;
+}
+
+/* Canvas blocks */
+.rule-block {
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.rule-block:hover {
+    border-color: #4b5563;
+}
+
+.rule-block.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+}
+
+/* Group container */
+.group-block {
+    background: rgba(31, 41, 55, 0.7);
+    border: 1px dashed #4b5563;
+    border-radius: 0.5rem;
+}
+
+/* Operator badge */
+.operator-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.operator-and {
+    background: #065f46;
+    color: #6ee7b7;
+}
+
+.operator-or {
+    background: #7c2d12;
+    color: #fdba74;
+}
+
+/* Empty canvas placeholder */
+.canvas-empty {
+    pointer-events: none;
+}
+
+/* Modal transitions */
+.modal-backdrop {
+    transition: opacity 0.2s ease;
+}
+
+/* Form inputs */
+input[type="number"],
+input[type="text"],
+select,
+textarea {
+    color: #f3f4f6;
+}
+
+input[type="number"]:focus,
+input[type="text"]:focus,
+select:focus,
+textarea:focus {
+    border-color: #3b82f6;
+}
+
+input[type="color"] {
+    width: 40px;
+    height: 28px;
+    border: none;
+    border-radius: 0.25rem;
+    cursor: pointer;
+}
+
+/* Button focus states */
+button:focus {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* Code output area */
+#outputCode {
+    line-height: 1.5;
+    tab-size: 4;
+}
+
+/* Status indicator */
+.status-success {
+    color: #6ee7b7;
+}
+
+.status-error {
+    color: #fca5a5;
+}
+
+.status-warning {
+    color: #fde047;
+}
+
+/* Tooltip helper */
+.help-tooltip {
+    position: relative;
+}
+
+.help-tooltip:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.5rem;
+    background: #111827;
+    color: #f3f4f6;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    z-index: 10;
+    border: 1px solid #374151;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    aside {
+        position: fixed;
+        left: -100%;
+        z-index: 40;
+        transition: left 0.3s ease;
+    }
+    
+    aside.open {
+        left: 0;
+    }
+}
+
+/* Animation for new blocks */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.rule-block.new-block {
+    animation: slideIn 0.3s ease;
+}
+
+/* Category header in palette */
+.category-header {
+    cursor: pointer;
+    user-select: none;
+}
+
+.category-content {
+    transition: max-height 0.2s ease;
+}
+
+/* Action buttons on rule blocks */
+.rule-actions {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.rule-block:hover .rule-actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .rule-actions {
+        opacity: 1;
+    }
+}
+
+/* Dictionary modal */
+#dictionaryContent svg {
+    border-radius: 0.5rem;
+    max-height: 180px;
+}
+
+#dictionaryCategoryList button.active {
+    background-color: #374151;
+    color: #fff;
+}

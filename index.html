@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pine Script v6 Strategy Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">PS</div>
+            <div>
+                <h1 class="text-lg font-bold text-white leading-tight">Pine Script v6 Strategy Builder</h1>
+                <p class="text-xs text-gray-400">Buat strategi TradingView gratis, tanpa batas indikator</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="btnNew" class="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm transition">Baru</button>
+            <button id="btnSave" class="px-3 py-2 bg-green-600 hover:bg-green-500 rounded text-sm transition">Simpan</button>
+            <button id="btnLoad" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm transition">Muat</button>
+            <button id="btnExport" class="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm transition">Export</button>
+            <button id="btnImport" class="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm transition">Import</button>
+            <button id="btnGenerate" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-gray-900 font-semibold rounded text-sm transition">Generate Pine v6</button>
+            <a id="btnSupportProject" href="https://saweria.co/chipulaja" target="_blank" rel="noopener noreferrer" class="px-3 py-2 bg-pink-700 hover:bg-pink-600 rounded text-sm transition flex items-center gap-2" title="Dukung project ini">
+                <img src="images/icon_256x256.png" alt="support" class="w-5 h-5 rounded">
+                <span class="hidden md:inline">Dukung</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- Left Sidebar: Indicators -->
+        <aside class="w-72 bg-gray-800 border-r border-gray-700 flex flex-col">
+            <div class="p-3 border-b border-gray-700">
+                <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Daftar Indikator</h2>
+                <p class="text-xs text-gray-500 mt-1">Klik atau drag ke kanvas</p>
+            </div>
+            <div class="p-3 border-b border-gray-700 space-y-2">
+                <button id="btnDictionary" class="w-full px-3 py-2 bg-teal-700 hover:bg-teal-600 rounded text-sm font-medium transition flex items-center justify-center gap-2">
+                    <span>📚 Kamus Indikator</span>
+                </button>
+                <button id="btnProRecommendations" class="w-full px-3 py-2 bg-purple-700 hover:bg-purple-600 rounded text-sm font-medium transition flex items-center justify-center gap-2">
+                    <span>Rekomendasi Pro</span>
+                </button>
+            </div>
+            <div id="indicatorPalette" class="flex-1 overflow-y-auto p-3 space-y-4">
+                <!-- Categories will be rendered here -->
+            </div>
+        </aside>
+
+        <!-- Center: Builder Canvas -->
+        <section class="flex-1 flex flex-col min-w-0">
+            <!-- Strategy Config -->
+            <div class="bg-gray-800 border-b border-gray-700 p-4">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Nama Strategi</label>
+                        <input type="text" id="strategyName" value="Strategi Saya" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Overlay Chart</label>
+                        <select id="strategyOverlay" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500">
+                            <option value="true">Ya (overlay di chart)</option>
+                            <option value="false">Tidak (panel terpisah)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Default Qty</label>
+                        <input type="number" id="strategyQty" value="1" min="0.01" step="0.01" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Qty Type</label>
+                        <select id="strategyQtyType" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500">
+                            <option value="strategy.fixed">Fixed</option>
+                            <option value="strategy.percent_of_equity">% of Equity</option>
+                            <option value="strategy.cash">Cash</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas -->
+            <div class="flex-1 overflow-y-auto p-4">
+                <div class="max-w-4xl mx-auto">
+                    <!-- Entry Rules -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-md font-semibold text-green-400">Kondisi Entry (Buy / Long)</h3>
+                            <button id="btnAddEntryGroup" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition">+ Grup</button>
+                        </div>
+                        <div id="entryCanvas" class="space-y-3 min-h-[120px] p-3 bg-gray-800/50 border border-gray-700 border-dashed rounded">
+                            <p class="text-sm text-gray-500 text-center py-8">Tambahkan indikator untuk entry buy</p>
+                        </div>
+                    </div>
+
+                    <!-- Exit Rules -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-md font-semibold text-red-400">Kondisi Exit (Sell / Close)</h3>
+                            <button id="btnAddExitGroup" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition">+ Grup</button>
+                        </div>
+                        <div id="exitCanvas" class="space-y-3 min-h-[120px] p-3 bg-gray-800/50 border border-gray-700 border-dashed rounded">
+                            <p class="text-sm text-gray-500 text-center py-8">Tambahkan indikator untuk exit/sell</p>
+                        </div>
+                    </div>
+
+                    <!-- Short Entry Rules -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-md font-semibold text-orange-400">Kondisi Short Entry (Sell Short)</h3>
+                            <button id="btnAddShortEntryGroup" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition">+ Grup</button>
+                        </div>
+                        <div id="shortEntryCanvas" class="space-y-3 min-h-[120px] p-3 bg-gray-800/50 border border-gray-700 border-dashed rounded">
+                            <p class="text-sm text-gray-500 text-center py-8">Tambahkan indikator untuk short entry</p>
+                        </div>
+                    </div>
+
+                    <!-- Short Exit Rules -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-md font-semibold text-yellow-400">Kondisi Short Exit (Buy to Cover)</h3>
+                            <button id="btnAddShortExitGroup" class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition">+ Grup</button>
+                        </div>
+                        <div id="shortExitCanvas" class="space-y-3 min-h-[120px] p-3 bg-gray-800/50 border border-gray-700 border-dashed rounded">
+                            <p class="text-sm text-gray-500 text-center py-8">Tambahkan indikator untuk short exit</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Output Panel -->
+    <section id="outputPanel" class="bg-gray-800 border-t border-gray-700 flex flex-col">
+        <div class="px-4 py-2 bg-gray-700 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-gray-300">Output Pine Script v6</h3>
+                <button id="btnToggleOutput" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-600 transition" title="Sembunyikan/Tampilkan output">▼</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="codeStatus" class="text-xs text-gray-400">Belum generate</span>
+            </div>
+        </div>
+        <div id="outputPanelBody" class="h-64 flex flex-col">
+            <div class="flex border-b border-gray-700">
+                <button id="tabMain" class="px-4 py-2 text-xs font-medium bg-gray-700 text-gray-200 border-b-2 border-blue-500">Main Strategy</button>
+                <button id="tabSupport" class="px-4 py-2 text-xs font-medium text-gray-400 hover:text-gray-200 hover:bg-gray-700 transition">Support Panel</button>
+            </div>
+            <div id="mainOutputContainer" class="flex-1 flex flex-col">
+                <div class="flex items-center justify-between px-2 py-1 bg-gray-800 border-b border-gray-700">
+                    <span class="text-xs text-gray-500">Script strategy untuk chart utama</span>
+                    <div class="flex items-center gap-1">
+                        <button id="btnCopyMain" class="px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded text-xs transition">Copy</button>
+                        <button id="btnDownloadMain" class="px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded text-xs transition">Download</button>
+                    </div>
+                </div>
+                <textarea id="outputCodeMain" class="flex-1 w-full bg-gray-900 text-gray-300 font-mono text-sm p-4 resize-none focus:outline-none" readonly placeholder="// Klik Generate untuk menghasilkan kode strategy"></textarea>
+            </div>
+            <div id="supportOutputContainer" class="hidden flex-1 flex flex-col">
+                <div class="flex items-center justify-between px-2 py-1 bg-gray-800 border-b border-gray-700">
+                    <span class="text-xs text-gray-500">Script indicator untuk panel support</span>
+                    <div class="flex items-center gap-1">
+                        <button id="btnCopySupport" class="px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded text-xs transition">Copy</button>
+                        <button id="btnDownloadSupport" class="px-2 py-1 bg-gray-600 hover:bg-gray-500 rounded text-xs transition">Download</button>
+                    </div>
+                </div>
+                <textarea id="outputCodeSupport" class="flex-1 w-full bg-gray-900 text-gray-300 font-mono text-sm p-4 resize-none focus:outline-none" readonly placeholder="// Panel support tidak digunakan"></textarea>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal: Indicator Config -->
+    <div id="configModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 id="configModalTitle" class="text-md font-semibold text-white">Konfigurasi Indikator</h3>
+                <button id="btnCloseConfigModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div id="configModalBody" class="p-4 max-h-[70vh] overflow-y-auto">
+                <!-- Form config akan dirender di sini -->
+            </div>
+            <div class="px-4 py-3 border-t border-gray-700 flex justify-end gap-2">
+                <button id="btnCancelConfig" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm transition">Batal</button>
+                <button id="btnSaveConfig" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm transition">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Load Strategy -->
+    <div id="loadModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 class="text-md font-semibold text-white">Strategi Tersimpan</h3>
+                <button id="btnCloseLoadModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div id="loadModalBody" class="p-4 max-h-[60vh] overflow-y-auto">
+                <!-- List strategi akan dirender di sini -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Pro Disclaimer -->
+    <div id="proDisclaimerModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-lg w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 class="text-md font-semibold text-white">Disclaimer Rekomendasi Pro</h3>
+                <button id="btnCloseProDisclaimerModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div class="p-4 text-sm text-gray-300 space-y-3">
+                <p>Rekomendasi strategi di bawah ini adalah <strong>kumpulan ide umum yang sering dibahas trader profesional</strong>. Bukan sinyal beli/jual, bukan jaminan profit, dan belum tentu cocok untuk kondisi pasar atau gaya trading kamu.</p>
+                <p>Setiap strategi wajib di-<strong>backtest</strong> dan di-<strong>forward test</strong> dulu di akun demo/paper trading sebelum dipakai dengan uang nyata. Trading melibatkan risiko finansial yang signifikan.</p>
+                <p>Gunakan sebagai bahan eksplorasi dan edukasi. Kalau setuju, klik "Lihat Rekomendasi".</p>
+            </div>
+            <div class="px-4 py-3 border-t border-gray-700 flex justify-end gap-2">
+                <button id="btnCancelProDisclaimer" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm transition">Batal</button>
+                <button id="btnAgreeProDisclaimer" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm transition">Lihat Rekomendasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Pro Recommendations -->
+    <div id="proRecommendationsModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 class="text-md font-semibold text-white">Rekomendasi Strategi Pro</h3>
+                <button id="btnCloseProRecommendationsModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div id="proRecommendationsBody" class="p-4 max-h-[70vh] overflow-y-auto">
+                <!-- Recommendations will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmation -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 id="confirmTitle" class="text-md font-semibold text-white">Konfirmasi</h3>
+                <button id="btnCloseConfirmModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div class="p-4">
+                <p id="confirmMessage" class="text-sm text-gray-300"></p>
+            </div>
+            <div class="px-4 py-3 border-t border-gray-700 flex justify-end gap-2">
+                <button id="btnCancelConfirm" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm text-white transition">Batal</button>
+                <button id="btnOkConfirm" class="px-4 py-2 bg-red-600 hover:bg-red-500 rounded text-sm text-white transition">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Prompt Input -->
+    <div id="promptModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 id="promptTitle" class="text-md font-semibold text-white">Input</h3>
+                <button id="btnClosePromptModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div class="p-4">
+                <p id="promptMessage" class="text-sm text-gray-300 mb-3"></p>
+                <input id="promptInput" type="text" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="px-4 py-3 border-t border-gray-700 flex justify-end gap-2">
+                <button id="btnCancelPrompt" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm text-white transition">Batal</button>
+                <button id="btnOkPrompt" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm text-white transition">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Notification -->
+    <div id="notificationModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-sm w-full mx-4 border border-gray-700">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 id="notificationTitle" class="text-md font-semibold text-white">Notifikasi</h3>
+                <button id="btnCloseNotificationModal" class="text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div class="p-4">
+                <p id="notificationMessage" class="text-sm text-gray-300"></p>
+            </div>
+            <div class="px-4 py-3 border-t border-gray-700 flex justify-end">
+                <button id="btnOkNotification" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm text-white transition">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Indicator Dictionary -->
+    <div id="dictionaryModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full mx-4 border border-gray-700 flex flex-col max-h-[90vh]">
+            <div class="px-4 py-3 border-b border-gray-700 flex items-center justify-between">
+                <h3 class="text-md font-semibold text-white">📚 Kamus Indikator</h3>
+                <button id="btnCloseDictionaryModal" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-4 border-b border-gray-700">
+                <input type="text" id="dictionarySearch" placeholder="Cari indikator..." class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="flex flex-1 overflow-hidden">
+                <div class="w-64 border-r border-gray-700 overflow-y-auto p-3 bg-gray-900/50">
+                    <div id="dictionaryCategoryList" class="space-y-1"></div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-5" id="dictionaryContent">
+                    <p class="text-sm text-gray-400">Pilih indikator dari daftar di kiri untuk melihat penjelasan detail.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="importFileInput" accept=".json" class="hidden">
+
+    <script src="js/indicators.js"></script>
+    <script src="js/dictionary.js"></script>
+    <script src="js/generator.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
